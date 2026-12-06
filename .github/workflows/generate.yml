@@ -1,0 +1,29 @@
+name: Generate Cairo metadata
+on:
+  workflow_dispatch:
+    inputs:
+      conky_ref:
+        description: Conky branch, tag or commit
+        required: true
+        default: main
+  schedule:
+    - cron: '25 5 * * 1'
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -v
+      - name: Generate metadata
+        env:
+          CONKY_REF: ${{ inputs.conky_ref || 'main' }}
+        run: python scripts/generate.py --ref "$CONKY_REF" --output generated
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cairo-luals-definitions
+          path: generated/
