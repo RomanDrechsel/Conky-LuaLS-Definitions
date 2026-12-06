@@ -6,26 +6,20 @@ set -euo pipefail
 projectRoot="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$projectRoot"
 
-file="definitions/cairo.lua"
+files=("definitions/cairo.lua" "definitions/conky.lua")
 archive="cairo-luals-definitions.zip"
 
 # Validate required environment variables.
 : "${GH_REPO:?Repository is not configured}"
 : "${GITHUB_SHA:?Commit SHA is not configured}"
 
-# Validate generated definitions.
-if [[ ! -s "$file" ]]; then
-    echo "::error::Definition file missing or empty: $file"
-    exit 1
-fi
-
-if ! grep -q -- '^---@meta' "$file"; then
-    echo "::error::Invalid LuaLS metadata header: $file"
-    exit 1
-fi
-
-# Calculate the current checksum.
-currentHash=$(sha256sum "$file" | cut -d ' ' -f1)
+# Validate generated definitions and compare their contents, not ZIP timestamps.
+for file in "${files[@]}"; do
+    if [[ ! -s "$file" ]] || ! grep -q -- '^---@meta' "$file"; then
+        echo "::error::Missing or invalid metadata: $file"
+        exit 1
+    fi
+done
 
 # Create a temporary working directory.
 tempDir=$(mktemp -d)
@@ -39,21 +33,19 @@ releaseCount=$(gh api \
     | wc -l)
 
 if [ "$releaseCount" -gt 0 ]; then
-    gh release download \
-        --pattern "cairo.lua" \
-        --dir "$tempDir"
-
-    previousHash=$(sha256sum \
-        "$tempDir/cairo.lua" | cut -d ' ' -f1)
-
-    if [ "$currentHash" = "$previousHash" ]; then
-        echo "Definitions unchanged. Skipping release."
-        exit 0
+    # Older releases only contain cairo.lua. Publish once to add conky.lua.
+    assets=$(gh release view --json assets --jq '.assets[].name')
+    if grep -Fxq 'cairo.lua' <<< "$assets" && grep -Fxq 'conky.lua' <<< "$assets"; then
+        gh release download --pattern 'cairo.lua' --pattern 'conky.lua' --dir "$tempDir"
+        if cmp -s "${files[0]}" "$tempDir/cairo.lua" && cmp -s "${files[1]}" "$tempDir/conky.lua"; then
+            echo "Definitions unchanged. Skipping release."
+            exit 0
+        fi
     fi
 fi
 
-# Create the release archive.
-zip -j "$tempDir/$archive" "$file"
+# Retain the existing archive name for compatibility.
+zip -j "$tempDir/$archive" "${files[@]}"
 
 # Generate checksums.
 (
@@ -70,12 +62,12 @@ tag="definitions-${releaseDate}-${releaseId}-${releaseAttempt}"
 
 # Publish the release.
 gh release create "$tag" \
-    "$file" \
+    "${files[@]}" \
     "$tempDir/$archive" \
     "$tempDir/$archive.sha256" \
     --target "$GITHUB_SHA" \
-    --title "Cairo Definitions $(date -u +%Y-%m-%d)" \
-    --notes "Automatically generated Cairo type definitions for LuaLS." \
+    --title "Conky and Cairo Definitions $(date -u +%Y-%m-%d)" \
+    --notes "Automatically generated Conky core and Cairo type definitions for LuaLS." \
     --latest
 
 echo "Release published successfully."

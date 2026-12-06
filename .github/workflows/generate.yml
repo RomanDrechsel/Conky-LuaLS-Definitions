@@ -1,4 +1,4 @@
-name: Generate Cairo metadata
+name: Generate Conky and Cairo metadata
 
 on:
   workflow_dispatch:
@@ -43,6 +43,7 @@ jobs:
         run: |
           ls -lah definitions/
           test -s definitions/cairo.lua
+          test -s definitions/conky.lua
           test -s definitions/generation-report.json
 
       - name: Upload artifact
@@ -51,6 +52,7 @@ jobs:
           name: cairo-luals-definitions
           path: |
             definitions/cairo.lua
+            definitions/conky.lua
             definitions/generation-report.json
           if-no-files-found: error
 

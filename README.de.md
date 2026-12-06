@@ -2,11 +2,11 @@
 
 [English](README.md) | [GPL-3.0-only](LICENSE)
 
-Typdefinitionen für den Lua Language Server (LuaLS) und die Cairo-Bindings von Conky. Der Python-Generator verarbeitet die Binding-Deklarationen von Conky anstelle der nativen Cairo-Header. Die erzeugten Metadaten dienen als Grundlage für Autovervollständigung, Parameterhinweise und Typprüfung in VS Code und VSCodium.
+Typdefinitionen für den Lua Language Server (LuaLS) und die Conky-Kern-API sowie Cairo-Bindings. Der Python-Generator verarbeitet die Binding-Deklarationen von Conky anstelle der nativen Cairo-Header. Die erzeugten Metadaten dienen als Grundlage für Autovervollständigung, Parameterhinweise und Typprüfung in VS Code und VSCodium.
 
 ## Entwicklungsstand und Umfang
 
-Experimenteller Generator, noch keine vollständige Binding-Bibliothek. Erzeuge und prüfe vor der Nutzung versionsspezifische Metadaten. Conky-Kernfunktionen und globale Variablen (z. B. `conky_window` und `conky_parse`), vollständige tolua-Semantik und LuaLS-Diagnosetests fehlen noch. Der Parser wurde mit synthetischen Testdaten, aber nicht mit einem vollständigen Upstream-Checkout geprüft.
+Experimenteller Generator, noch keine vollständige Binding-Bibliothek. Erzeuge und prüfe vor der Nutzung versionsspezifische Metadaten. Die dokumentierte Conky-Kern-API (u. a. `conky_window` und `conky_parse`) wird unterstützt. Vollständige tolua-Semantik und LuaLS-Diagnosetests fehlen noch. Der Parser wurde mit synthetischen Testdaten, aber nicht mit einem vollständigen Upstream-Checkout geprüft.
 
 ## 1. Voraussetzungen
 
@@ -35,7 +35,7 @@ python3 scripts/generate.py --help
 
 ### Optional: Fertige Definitionen herunterladen
 
-Falls auf der [Release-Seite](https://github.com/RomanDrechsel/Conky-LuaLS-Definitions/releases) eine passende Veröffentlichung verfügbar ist, kannst du `cairo.lua` oder `cairo-luals-definitions.zip` herunterladen, statt den Generator auszuführen. Prüfe anhand der Release-Informationen die Kompatibilität mit deiner Conky-Version. Entpacke oder kopiere `cairo.lua` in ein lokales Definitionsverzeichnis und konfiguriere LuaLS wie in Abschnitt 5 beschrieben. Der Generator wird dafür nicht benötigt.
+Falls auf der [Release-Seite](https://github.com/RomanDrechsel/Conky-LuaLS-Definitions/releases) eine passende Veröffentlichung verfügbar ist, kannst du `cairo.lua` und `conky.lua` oder `cairo-luals-definitions.zip` herunterladen, statt den Generator auszuführen. Prüfe anhand der Release-Informationen die Kompatibilität mit deiner Conky-Version. Entpacke oder kopiere beide Lua-Dateien in ein lokales Definitionsverzeichnis und konfiguriere LuaLS wie in Abschnitt 5 beschrieben. Der Generator wird dafür nicht benötigt.
 
 ## 3. Typdefinitionen generieren
 
@@ -99,7 +99,7 @@ Generierung ohne vom Parser gemeldete Warnungen verlangen:
 python3 scripts/generate.py --source /pfad/zu/conky --strict
 ```
 
-Der Strict-Modus schreibt den Prüfbericht weiterhin, sofern globale Funktionen erkannt wurden, ersetzt aber bei Warnungen die `cairo.lua` nicht. Vollständigkeit und semantische Korrektheit werden dadurch nicht garantiert.
+Der Strict-Modus schreibt den Prüfbericht weiterhin, sofern globale Funktionen erkannt wurden, ersetzt aber bei Warnungen die Lua-Dateien nicht. Vollständigkeit und semantische Korrektheit werden dadurch nicht garantiert.
 
 ## 4. Generierte Dateien prüfen
 
@@ -108,6 +108,7 @@ Standardmäßig entstehen folgende Dateien:
 ```text
 definitions/
 ├── cairo.lua
+├── conky.lua
 └── generation-report.json
 ```
 
@@ -128,6 +129,11 @@ python3 -m json.tool definitions/generation-report.json
 
 Überprüfe vor Nutzung oder Veröffentlichung, ob die benötigten Funktionen in `cairo.lua` vorhanden sind und welche Einträge unter `skipped` stehen. Der Parser kann unbekannte Deklarationen überspringen; der Bericht ist keine vollständige API-Prüfung. Wenn keine globalen Funktionen erkannt werden, bricht der Generator vor dem Schreiben neuer Ausgaben ab. Bestehende Dateien können daher noch aus einem früheren Lauf stammen.
 
+
+`conky.lua` enthält die Conky-Kern-API mit Typen und Signaturen. Der Generator prüft die Einträge und Fenstereigenschaften in `doc/lua.yaml` der gewählten Quellversion. Typen werden explizit gepflegt; die YAML-Datei wird nur im bekannten Blocklistenformat ausgewertet. Neuere Einträge wie `conky_surface()` und `pixel_size` werden nur erzeugt, wenn sie dokumentiert sind. Ohne diese Datei wird eine konservative, nicht versionsgeprüfte ältere Basis erzeugt; `--strict` lehnt diese ab. Bei unbekanntem Dokumentationsformat bricht die Generierung ab. Der Bericht enthält unter `core` den Modus, die erkannten Symbole, unbekannte Einträge und ggf. den SHA-256-Hash der Dokumentation. Build-Optionen werden nicht geprüft.
+
+`conky_window` ist als `ConkyWindow|nil` typisiert, weil ohne GUI-Ausgabe kein Fenster verfügbar sein muss. Die X11-Handles sind als optionale `userdata` typisiert.
+
 ## 5. LuaLS im eigenen Projekt konfigurieren
 
 Beispiel für die Verzeichnisstruktur:
@@ -136,7 +142,8 @@ Beispiel für die Verzeichnisstruktur:
 Projects/
 ├── Conky-LuaLS-Definitions/
 │   └── definitions/
-│       └── cairo.lua
+│       ├── cairo.lua
+│       └── conky.lua
 └── Anxiety/
     ├── .luarc.json
     └── lua/
@@ -191,7 +198,7 @@ Alternativ eine neue Upstream-Revision wie oben beschrieben wählen. Vergleiche 
 | Strict-Modus schlägt fehl | `skipped` im Bericht prüfen. Deklarationen korrigieren oder bewusst eine unvollständige Ausgabe ohne Strict-Modus erzeugen. |
 | `Undefined type cairo_t` | Definitionen erzeugen, Bibliothekspfad prüfen und LuaLS neu laden. |
 | Cairo-Funktion unbekannt | Prüfen, ob sie generiert oder übersprungen wurde und im eigenen Conky-Build verfügbar ist. |
-| `conky_window` unbekannt | Die Conky-Kern-API ist noch nicht implementiert. |
+| `conky_window` unbekannt | `conky.lua` generieren und Bibliothekspfad prüfen. |
 | Doppelte Definitionen | Überlappende Editor-Stubs und doppelte Bibliothekspfade entfernen. |
 
 ## 8. Einschränkungen des Parsers
@@ -204,10 +211,12 @@ Der Generator verarbeitet `lua/cairo*.pkg` und benötigt `lua/cairo.pkg`. Unters
 Conky-LuaLS-Definitions/
 ├── definitions/             # Generierte Dateien
 │   ├── cairo.lua
+│   ├── conky.lua
 │   └── generation-report.json
 ├── scripts/
 │   ├── generate.py
-│   └── generators/cairo.py
+│   ├── generators/cairo.py
+│   └── generators/conky.py
 ├── LICENSE
 ├── README.md
 └── README.de.md

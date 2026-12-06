@@ -54,11 +54,35 @@ class GeneratorTests(unittest.TestCase):
             args = [sys.executable, str(ROOT / 'scripts/generate.py'), '--source', str(root), '--output', str(output)]
             subprocess.run(args, check=True, capture_output=True)
             before = (output / 'cairo.lua').read_bytes()
+            core_before = (output / 'conky.lua').read_bytes()
+            self.assertIn(b'conky_window = nil', core_before)
             report = json.loads((output / 'generation-report.json').read_text())
             self.assertEqual(report['functions'], 3)
+            self.assertEqual(report['core']['mode'], 'legacy-baseline')
             self.assertEqual(len(report['skipped']), 1)
             self.assertNotEqual(subprocess.run(args + ['--strict'], capture_output=True).returncode, 0)
             self.assertEqual(before, (output / 'cairo.lua').read_bytes())
+            self.assertEqual(core_before, (output / 'conky.lua').read_bytes())
+
+    def test_strict_documented_core(self):
+        from test_core import DOC
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / 'lua').mkdir()
+            (root / 'doc').mkdir()
+            (root / 'lua/cairo.pkg').write_text(FIXTURE.replace('void cairo_example_output(cairo_t *cr, double *value);', ''))
+            (root / 'doc/lua.yaml').write_text(DOC)
+            output = root / 'out'
+            args = [sys.executable, str(ROOT / 'scripts/generate.py'), '--source', str(root), '--output', str(output), '--strict']
+            subprocess.run(args, check=True, capture_output=True)
+            before = (output / 'conky.lua').read_bytes()
+            self.assertIn(b'function conky_surface() end', before)
+            report = json.loads((output / 'generation-report.json').read_text())
+            self.assertEqual(report['core']['mode'], 'documentation-filtered')
+            self.assertIn('documentation_sha256', report['core'])
+            (root / 'doc/lua.yaml').write_text(DOC + '  - name: conky_unknown()\n    desc: Unknown\n')
+            self.assertNotEqual(subprocess.run(args, capture_output=True).returncode, 0)
+            self.assertEqual(before, (output / 'conky.lua').read_bytes())
 
 
 if __name__ == '__main__':

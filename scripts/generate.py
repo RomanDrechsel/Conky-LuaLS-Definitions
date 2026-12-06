@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 from generators.cairo import generate
+from generators.conky import generate as generate_conky
 
 ROOT = Path(__file__).resolve().parents[1]
 UPSTREAM = 'https://github.com/brndnmtthws/conky.git'
@@ -20,13 +21,27 @@ def run(source, output, strict):
     code, warnings, count = generate(inputs)
     if not count:
         raise SystemExit('No global functions recognized; refusing to replace definitions')
+    documentation = source / 'doc/lua.yaml'
+    doc_text = documentation.read_text(encoding='utf-8') if documentation.is_file() else None
+    try:
+        core_code, core_report = generate_conky(doc_text)
+    except ValueError as exc:
+        raise SystemExit(f'Core API generation failed: {exc}') from exc
+    if doc_text is not None:
+        core_report['documentation_sha256'] = hashlib.sha256(doc_text.encode()).hexdigest()
+    else:
+        print('Warning: doc/lua.yaml missing; using unverified legacy core API baseline.')
+    core_warnings = sum(len(core_report[key]) for key in ('unsupported_symbols', 'unsupported_window_fields', 'unsupported_info_fields'))
     revision = subprocess.run(['git', '-C', str(source), 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip() or None
     report = {'revision': revision, 'inputs': {name: hashlib.sha256(text.encode()).hexdigest() for name, text in inputs}, 'functions': count, 'skipped': [{'file': f, 'declaration': d, 'reason': r} for f, d, r in warnings]}
+    report['core'] = core_report
     output.mkdir(parents=True, exist_ok=True)
     (output / 'generation-report.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
-    if strict and warnings:
-        raise SystemExit(f'{len(warnings)} unsupported declarations; see generation-report.json')
+    if strict and (warnings or core_warnings or doc_text is None):
+        raise SystemExit('Strict generation rejected incomplete metadata; see generation-report.json')
     (output / 'cairo.lua').write_text(code, encoding='utf-8')
+    (output / 'conky.lua').write_text(core_code, encoding='utf-8')
+    print(f'Generated {len(core_report["symbols"])} core symbols; {core_warnings} unsupported core entries.')
     print(f'Generated {count} global functions; skipped {len(warnings)} declarations. Review the report.')
 
 
