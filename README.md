@@ -6,7 +6,7 @@ Editor-only type definitions for the Lua Language Server (LuaLS) and Conky's Cai
 
 ## Status and scope
 
-This is an experimental generator, not a complete binding library. The bundled `definitions/cairo.lua` initially contains only minimal starter types. Generate and review version-specific metadata before using it. Conky core globals (such as `conky_window` and `conky_parse`), full tolua semantics and LuaLS diagnostic integration are not implemented yet. The parser has been tested with synthetic fixtures, not a complete upstream checkout.
+This is an experimental generator, not a complete binding library. Generate and review version-specific metadata before using it. Conky core globals (such as `conky_window` and `conky_parse`), full tolua semantics and LuaLS diagnostic integration are not implemented yet. The parser has been tested with synthetic fixtures, not a complete upstream checkout.
 
 ## 1. Requirements
 
@@ -18,11 +18,11 @@ No pip packages, root privileges or Conky compilation are needed for generation.
 
 ## 2. Download the project
 
-Clone this repository into a directory next to your Lua project (once the GitHub repository has been published):
+Clone this repository into a directory next to your Lua project:
 
 ```bash
-git clone https://github.com/RomanDrechsel/conky-luals-definitions.git
-cd conky-luals-definitions
+git clone https://github.com/RomanDrechsel/Conky-LuaLS-Definitions.git
+cd Conky-LuaLS-Definitions
 ```
 
 Alternatively, download and extract the repository ZIP and open a terminal in its root directory. All relative command examples below assume that directory.
@@ -32,6 +32,10 @@ python3 --version
 git --version
 python3 scripts/generate.py --help
 ```
+
+### Optional: Download pre-generated definitions
+
+If a suitable release is available on the [Releases page](https://github.com/RomanDrechsel/Conky-LuaLS-Definitions/releases), you can download `cairo.lua` or `cairo-luals-definitions.zip` instead of running the generator. Check the release information for compatibility with your Conky version. Extract or copy `cairo.lua` into a local definitions directory and configure LuaLS as described in section 5. The generator is not required for this option.
 
 ## 3. Generate definitions
 
@@ -130,7 +134,7 @@ Example layout:
 
 ```text
 Projects/
-├── conky-luals-definitions/
+├── Conky-LuaLS-Definitions/
 │   └── definitions/
 │       └── cairo.lua
 └── Anxiety/
@@ -143,7 +147,7 @@ Create or edit `.luarc.json` in the root of your Lua project (not in the definit
 ```json
 {
     "workspace.library": [
-        "../conky-luals-definitions/definitions"
+        "../Conky-LuaLS-Definitions/definitions"
     ]
 }
 ```
@@ -164,57 +168,20 @@ end
 
 This example assumes the generated definitions include the referenced functions. The actual implementations are supplied by Conky at runtime. **Never load the metadata via `require()`, `dofile()` or `lua_load`.** Remove overlapping handmade stubs if LuaLS reports duplicate definitions. Other Lua language servers may not honor the LuaLS-specific configuration.
 
+[LuaLS settings documentation](https://luals.github.io/wiki/settings/#workspacelibrary).
+
 ## 6. Update definitions
 
-If using a Git checkout of this project, review local changes with `git status` before updating the generator:
+If using a Git checkout of this project, back up existing definitions and review local changes with `git status` before updating the generator:
 
 ```bash
 git pull --ff-only
 python3 scripts/generate.py --source /path/to/conky
 ```
 
-Alternatively, select a new upstream ref as described above. Review the report and differences (`git diff -- definitions/`; inspect untracked reports separately). LuaLS uses the files on disk; reload the editor if it still displays old diagnostics. Updating the generator alone does not regenerate the metadata.
+Alternatively, select a new upstream ref as described above. Compare the new files with the backup. Review the generation report. Generated files may be ignored by Git, so `git diff` may not show changes. LuaLS uses the files on disk; reload the editor if it still displays old diagnostics. Updating the generator alone does not regenerate the metadata.
 
-## 7. GitHub Actions workflows
-
-A workflow is an automated task defined by a YAML file in `.github/workflows/`. GitHub runs its jobs on a runner (here an Ubuntu virtual machine) when a configured event occurs. These workflows use Python 3.12 and read-only repository permissions. They do not execute on your local Manjaro computer.
-
-### Validate definitions — `validate.yml`
-
-Runs on pushes and pull requests. It checks out the project, installs Python and runs the unit tests. Open **Actions → Validate definitions → a run → validate** to see the result and logs. A green check means the included tests passed, not that every Cairo binding has been verified.
-
-Run the same tests locally:
-
-```bash
-python3 -m unittest discover -s tests -v
-```
-
-### Generate Cairo metadata — `generate.yml`
-
-Runs weekly on Monday at 05:25 UTC (06:25 CET / 07:25 CEST in Germany, nominal time; runs may be delayed). Scheduled runs use the default branch and upstream Conky `main`. Manual runs allow a specific Conky ref. The job checks out this project, sets up Python 3.12, runs the tests, generates metadata into `generated/`, and uploads that directory as an artifact named `cairo-luals-definitions`.
-
-To run it manually after pushing the workflow to the default branch:
-
-1. Open the repository on GitHub and select **Actions**. Enable Actions if GitHub prompts you.
-2. Select **Generate Cairo metadata** and click **Run workflow**.
-3. Choose the project branch containing the generator and enter `main` or an actual Conky tag or commit in `conky_ref`. The project branch and the Conky ref are separate selections.
-4. Click **Run workflow** again and open the resulting run.
-5. After a successful run, open its summary and download **cairo-luals-definitions** from **Artifacts** (sign in to GitHub if needed).
-6. Extract the archive, inspect `generation-report.json`, and copy the reviewed `cairo.lua` and report into your local `definitions/` directory. Back up or version existing definitions first.
-
-The workflow currently does **not** use strict mode, commit files, create releases, publish an addon or update your local editor. Artifacts have a limited retention period governed by GitHub settings. To publish reviewed metadata, commit it yourself, for example:
-
-```bash
-git add definitions/cairo.lua definitions/generation-report.json
-git commit -m "Update Cairo LuaLS definitions"
-git push
-```
-
-The workflow files themselves require no local installation. Disable a workflow from its Actions page if you do not want scheduled execution. Repository or organization policies may restrict Actions.
-
-Official documentation: [GitHub Actions](https://docs.github.com/en/actions), [LuaLS settings](https://luals.github.io/wiki/settings/#workspacelibrary).
-
-## 8. Troubleshooting
+## 7. Troubleshooting
 
 | Problem | What to check |
 | --- | --- |
@@ -226,25 +193,21 @@ Official documentation: [GitHub Actions](https://docs.github.com/en/actions), [L
 | Undefined Cairo function | Check whether it was generated or skipped, and whether it exists in your Conky build. |
 | Undefined `conky_window` | Core Conky metadata is not yet implemented. |
 | Duplicate definitions | Remove overlapping editor stubs or duplicate library paths. |
-| No workflow or Run workflow button | Check that Actions is enabled and the workflow exists on the default branch. The validation workflow has no manual trigger. |
 
-## 9. Parser limitations
+## 8. Parser limitations
 
 The generator reads `lua/cairo*.pkg` and requires `lua/cairo.pkg`. It supports opaque typedefs, simple structures, enums, scalar types, basic function signatures and simple tolua helpers with `@` renames. Enum constants use placeholder values because metadata must never execute. Unknown types, callbacks, arrays, primitive output pointers, conflicting signatures and complex declarations may be skipped. Build-specific patches (including special dash handling), typedef chains and unusual tolua semantics require further review. Build flags and preprocessor conditions are not evaluated; all matched packages are included regardless of build options. No native header fallback is used. Neither a successful generation nor an empty warning list proves that the metadata exactly matches the installed Conky build.
 
-## 10. Project layout
+## 9. Project layout
 
 ```text
-conky-luals-definitions/
-├── .github/workflows/
-│   ├── validate.yml
-│   └── generate.yml
-├── definitions/
-│   └── cairo.lua
+Conky-LuaLS-Definitions/
+├── definitions/             # Generated files
+│   ├── cairo.lua
+│   └── generation-report.json
 ├── scripts/
 │   ├── generate.py
 │   └── generators/cairo.py
-├── tests/
 ├── LICENSE
 ├── README.md
 └── README.de.md
