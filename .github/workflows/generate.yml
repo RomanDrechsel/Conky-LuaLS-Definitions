@@ -7,9 +7,12 @@ on:
         required: true
         default: main
   schedule:
-    - cron: "25 5 * * 1"
+    - cron: "25 5 * * *"
 permissions:
-  contents: read
+  contents: write
+concurrency:
+  group: cairo-release
+  cancel-in-progress: false
 jobs:
   generate:
     runs-on: ubuntu-latest
@@ -27,3 +30,9 @@ jobs:
         with:
           name: cairo-luals-definitions
           path: definitions/
+      - name: Publish release if definitions changed
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash scripts/publish_release.sh
