@@ -15,7 +15,7 @@ archive="cairo-luals-definitions.zip"
 
 # Validate generated definitions.
 test -s "$file"
-grep -q '^---@meta' "$file"
+grep -q -- '^---@meta' "$file"
 
 # Calculate the current checksum.
 currentHash=$(sha256sum "$file" | cut -d ' ' -f1)

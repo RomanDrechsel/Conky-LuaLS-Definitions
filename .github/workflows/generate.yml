@@ -1,4 +1,5 @@
 name: Generate Cairo metadata
+
 on:
   workflow_dispatch:
     inputs:
@@ -6,30 +7,53 @@ on:
         description: Conky branch, tag or commit
         required: true
         default: main
+
   schedule:
     - cron: "25 5 * * *"
+
 permissions:
   contents: write
+
 concurrency:
   group: cairo-release
   cancel-in-progress: false
+
 jobs:
   generate:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: python -m unittest discover -s tests -v
+
+      - name: Run tests
+        run: python -m unittest discover -s tests -v
+
       - name: Generate metadata
         env:
           CONKY_REF: ${{ inputs.conky_ref || 'main' }}
-        run: python scripts/generate.py --ref "$CONKY_REF" --output generated
-      - uses: actions/upload-artifact@v7
+        run: python scripts/generate.py --ref "$CONKY_REF" --output definitions
+
+      - name: Check generated files
+        run: |
+          ls -lah definitions/
+          test -s definitions/cairo.lua
+          test -s definitions/generation-report.json
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
         with:
           name: cairo-luals-definitions
-          path: definitions/
+          path: |
+            definitions/cairo.lua
+            definitions/generation-report.json
+          if-no-files-found: error
+
       - name: Publish release if definitions changed
         if: github.ref == 'refs/heads/main'
         env:
