@@ -14,8 +14,15 @@ archive="cairo-luals-definitions.zip"
 : "${GITHUB_SHA:?Commit SHA is not configured}"
 
 # Validate generated definitions.
-test -s "$file"
-grep -q -- '^---@meta' "$file"
+if [[ ! -s "$file" ]]; then
+    echo "::error::Definition file missing or empty: $file"
+    exit 1
+fi
+
+if ! grep -q -- '^---@meta' "$file"; then
+    echo "::error::Invalid LuaLS metadata header: $file"
+    exit 1
+fi
 
 # Calculate the current checksum.
 currentHash=$(sha256sum "$file" | cut -d ' ' -f1)
