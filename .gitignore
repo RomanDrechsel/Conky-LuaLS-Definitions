@@ -1,7 +1,21 @@
+# Generated LuaLS definitions
+/definitions/*
+!/definitions/.gitkeep
+
+# Python cache
 __pycache__/
 *.py[cod]
+
+# Python virtual environments
 .venv/
-.cache/
+venv/
+
+# Generated archives
+/dist/
+*.zip
+
+# IDE settings
+.idea/
 .vscode/
 
 *.code-workspace
