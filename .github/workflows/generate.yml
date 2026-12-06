@@ -23,7 +23,7 @@ jobs:
         env:
           CONKY_REF: ${{ inputs.conky_ref || 'main' }}
         run: python scripts/generate.py --ref "$CONKY_REF" --output generated
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: cairo-luals-definitions
           path: definitions/
