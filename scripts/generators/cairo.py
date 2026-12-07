@@ -58,7 +58,9 @@ def convert_type(raw, aliases):
 
 
 def named(raw):
-    match = re.fullmatch(r'(.+?)([A-Za-z_]\w*)', raw.strip())
+    # tolua declarations may wrap between a type and its name.
+    raw = ' '.join(raw.split())
+    match = re.fullmatch(r'(.+?)([A-Za-z_]\w*)', raw)
     if not match or not match[1].strip():
         raise ValueError('unnamed declaration: ' + raw)
     return match[1].strip(), match[2]

@@ -81,7 +81,8 @@ def generate(source=None):
         lines = ['---@class ConkyInfo']
         if 'update_interval' in info_fields:
             lines.append('---@field update_interval number # Update interval in seconds.')
-        lines.extend(['---@type ConkyInfo', 'conky_info = {}'])
+        initializer = '{ update_interval = 0 }' if 'update_interval' in info_fields else '{}'
+        lines.extend(['---@type ConkyInfo', f'conky_info = {initializer}'])
         sections.append('\n'.join(lines))
     if 'conky_window' in names:
         pixels = [axis for axis in ('x', 'y') if f'pixel_size.{axis}' in window_fields]
