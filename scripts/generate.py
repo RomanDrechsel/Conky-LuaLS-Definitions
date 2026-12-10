@@ -39,8 +39,8 @@ def run(source, output, strict):
     (output / 'generation-report.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
     if strict and (warnings or core_warnings or doc_text is None):
         raise SystemExit('Strict generation rejected incomplete metadata; see generation-report.json')
-    (output / 'cairo.lua').write_text(code, encoding='utf-8')
-    (output / 'conky.lua').write_text(core_code, encoding='utf-8')
+    (output / 'cairo.d.lua').write_text(code, encoding='utf-8')
+    (output / 'conky.d.lua').write_text(core_code, encoding='utf-8')
     print(f'Generated {len(core_report["symbols"])} core symbols; {core_warnings} unsupported core entries.')
     print(f'Generated {count} global functions; skipped {len(warnings)} declarations. Review the report.')
 

@@ -53,16 +53,16 @@ class GeneratorTests(unittest.TestCase):
             output = root / 'out'
             args = [sys.executable, str(ROOT / 'scripts/generate.py'), '--source', str(root), '--output', str(output)]
             subprocess.run(args, check=True, capture_output=True)
-            before = (output / 'cairo.lua').read_bytes()
-            core_before = (output / 'conky.lua').read_bytes()
+            before = (output / 'cairo.d.lua').read_bytes()
+            core_before = (output / 'conky.d.lua').read_bytes()
             self.assertIn(b'conky_window = nil', core_before)
             report = json.loads((output / 'generation-report.json').read_text())
             self.assertEqual(report['functions'], 3)
             self.assertEqual(report['core']['mode'], 'legacy-baseline')
             self.assertEqual(len(report['skipped']), 1)
             self.assertNotEqual(subprocess.run(args + ['--strict'], capture_output=True).returncode, 0)
-            self.assertEqual(before, (output / 'cairo.lua').read_bytes())
-            self.assertEqual(core_before, (output / 'conky.lua').read_bytes())
+            self.assertEqual(before, (output / 'cairo.d.lua').read_bytes())
+            self.assertEqual(core_before, (output / 'conky.d.lua').read_bytes())
 
     def test_strict_documented_core(self):
         from test_core import DOC

@@ -6,7 +6,7 @@ set -euo pipefail
 projectRoot="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$projectRoot"
 
-files=("definitions/cairo.lua" "definitions/conky.lua")
+files=("definitions/cairo.d.lua" "definitions/conky.d.lua")
 archive="cairo-luals-definitions.zip"
 
 # Validate required environment variables.
@@ -33,11 +33,11 @@ releaseCount=$(gh api \
     | wc -l)
 
 if [ "$releaseCount" -gt 0 ]; then
-    # Older releases only contain cairo.lua. Publish once to add conky.lua.
+    # Older releases only contain cairo.d.lua. Publish once to add conky.lua.
     assets=$(gh release view --json assets --jq '.assets[].name')
-    if grep -Fxq 'cairo.lua' <<< "$assets" && grep -Fxq 'conky.lua' <<< "$assets"; then
-        gh release download --pattern 'cairo.lua' --pattern 'conky.lua' --dir "$tempDir"
-        if cmp -s "${files[0]}" "$tempDir/cairo.lua" && cmp -s "${files[1]}" "$tempDir/conky.lua"; then
+    if grep -Fxq 'cairo.d.lua' <<< "$assets" && grep -Fxq 'conky.d.lua' <<< "$assets"; then
+        gh release download --pattern 'cairo.d.lua' --pattern 'conky.d.lua' --dir "$tempDir"
+        if cmp -s "${files[0]}" "$tempDir/cairo.d.lua" && cmp -s "${files[1]}" "$tempDir/conky.d.lua"; then
             echo "Definitions unchanged. Skipping release."
             exit 0
         fi

@@ -42,8 +42,8 @@ jobs:
       - name: Check generated files
         run: |
           ls -lah definitions/
-          test -s definitions/cairo.lua
-          test -s definitions/conky.lua
+          test -s definitions/cairo.d.lua
+          test -s definitions/conky.d.lua
           test -s definitions/generation-report.json
 
       - name: Upload artifact
@@ -51,8 +51,8 @@ jobs:
         with:
           name: cairo-luals-definitions
           path: |
-            definitions/cairo.lua
-            definitions/conky.lua
+            definitions/cairo.d.lua
+            definitions/conky.d.lua
             definitions/generation-report.json
           if-no-files-found: error
 

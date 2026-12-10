@@ -35,7 +35,7 @@ python3 scripts/generate.py --help
 
 ### Optional: Fertige Definitionen herunterladen
 
-Falls auf der [Release-Seite](https://github.com/RomanDrechsel/Conky-LuaLS-Definitions/releases) eine passende Veröffentlichung verfügbar ist, kannst du `cairo.lua` und `conky.lua` oder `cairo-luals-definitions.zip` herunterladen, statt den Generator auszuführen. Prüfe anhand der Release-Informationen die Kompatibilität mit deiner Conky-Version. Entpacke oder kopiere beide Lua-Dateien in ein lokales Definitionsverzeichnis und konfiguriere LuaLS wie in Abschnitt 5 beschrieben. Der Generator wird dafür nicht benötigt.
+Falls auf der [Release-Seite](https://github.com/RomanDrechsel/Conky-LuaLS-Definitions/releases) eine passende Veröffentlichung verfügbar ist, kannst du `cairo.d.lua` und `conky.d.lua` oder `cairo-luals-definitions.zip` herunterladen, statt den Generator auszuführen. Prüfe anhand der Release-Informationen die Kompatibilität mit deiner Conky-Version. Entpacke oder kopiere beide Lua-Dateien in ein lokales Definitionsverzeichnis und konfiguriere LuaLS wie in Abschnitt 5 beschrieben. Der Generator wird dafür nicht benötigt.
 
 ## 3. Typdefinitionen generieren
 
@@ -78,14 +78,14 @@ Dies entspricht `--ref main`. Es wird **nicht** automatisch das neueste stabile 
 
 ### Alle Kommandozeilenparameter
 
-| Parameter | Bedeutung |
-| --- | --- |
-| `--source PATH` | Lokales Conky-Quellverzeichnis. |
-| `--ref REF` | Branch, Tag oder Commit abrufen. |
-| `--latest` | Upstream-Branch `main` abrufen. |
-| `--output PATH` | Zielverzeichnis; standardmäßig `definitions/` dieses Repositorys. |
-| `--strict` | Bei gemeldeten nicht unterstützten Deklarationen abbrechen und die bestehende Lua-Datei erhalten. |
-| `--help` | Hilfe anzeigen. |
+| Parameter       | Bedeutung                                                                                         |
+| --------------- | ------------------------------------------------------------------------------------------------- |
+| `--source PATH` | Lokales Conky-Quellverzeichnis.                                                                   |
+| `--ref REF`     | Branch, Tag oder Commit abrufen.                                                                  |
+| `--latest`      | Upstream-Branch `main` abrufen.                                                                   |
+| `--output PATH` | Zielverzeichnis; standardmäßig `definitions/` dieses Repositorys.                                 |
+| `--strict`      | Bei gemeldeten nicht unterstützten Deklarationen abbrechen und die bestehende Lua-Datei erhalten. |
+| `--help`        | Hilfe anzeigen.                                                                                   |
 
 Neue Definitionen zunächst getrennt erzeugen, ohne die bisherigen zu überschreiben:
 
@@ -107,19 +107,19 @@ Standardmäßig entstehen folgende Dateien:
 
 ```text
 definitions/
-├── cairo.lua
-├── conky.lua
+├── cairo.d.lua
+├── conky.d.lua
 └── generation-report.json
 ```
 
-`cairo.lua` enthält `---@meta`, Typen, Funktionen und Konstanten für den Editor. Sie ist keine Laufzeitbibliothek. `generation-report.json` enthält:
+`cairo.d.lua` enthält `---@meta`, Typen, Funktionen und Konstanten für den Editor. Sie ist keine Laufzeitbibliothek. `generation-report.json` enthält:
 
-| Schlüssel | Bedeutung |
-| --- | --- |
-| `revision` | Git-HEAD, sofern verfügbar; kann bei Quellen ohne Git null sein. Lokale Änderungen werden durch HEAD nicht abgebildet. |
-| `inputs` | SHA-256-Prüfsummen der verarbeiteten Pakettexte. |
-| `functions` | Anzahl erkannter globaler Funktionen (ohne Klassenmethoden). |
-| `skipped` | Gemeldete übersprungene Deklarationen mit Quelldatei und Begründung. |
+| Schlüssel   | Bedeutung                                                                                                              |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `revision`  | Git-HEAD, sofern verfügbar; kann bei Quellen ohne Git null sein. Lokale Änderungen werden durch HEAD nicht abgebildet. |
+| `inputs`    | SHA-256-Prüfsummen der verarbeiteten Pakettexte.                                                                       |
+| `functions` | Anzahl erkannter globaler Funktionen (ohne Klassenmethoden).                                                           |
+| `skipped`   | Gemeldete übersprungene Deklarationen mit Quelldatei und Begründung.                                                   |
 
 Den Bericht beispielsweise so anzeigen:
 
@@ -128,7 +128,6 @@ python3 -m json.tool definitions/generation-report.json
 ```
 
 Überprüfe vor Nutzung oder Veröffentlichung, ob die benötigten Funktionen in `cairo.lua` vorhanden sind und welche Einträge unter `skipped` stehen. Der Parser kann unbekannte Deklarationen überspringen; der Bericht ist keine vollständige API-Prüfung. Wenn keine globalen Funktionen erkannt werden, bricht der Generator vor dem Schreiben neuer Ausgaben ab. Bestehende Dateien können daher noch aus einem früheren Lauf stammen.
-
 
 `conky.lua` enthält die Conky-Kern-API mit Typen und Signaturen. Der Generator prüft die Einträge und Fenstereigenschaften in `doc/lua.yaml` der gewählten Quellversion. Typen werden explizit gepflegt; die YAML-Datei wird nur im bekannten Blocklistenformat ausgewertet. Neuere Einträge wie `conky_surface()` und `pixel_size` werden nur erzeugt, wenn sie dokumentiert sind. Ohne diese Datei wird eine konservative, nicht versionsgeprüfte ältere Basis erzeugt; `--strict` lehnt diese ab. Bei unbekanntem Dokumentationsformat bricht die Generierung ab. Der Bericht enthält unter `core` den Modus, die erkannten Symbole, unbekannte Einträge und ggf. den SHA-256-Hash der Dokumentation. Build-Optionen werden nicht geprüft.
 
@@ -142,8 +141,8 @@ Beispiel für die Verzeichnisstruktur:
 Projects/
 ├── Conky-LuaLS-Definitions/
 │   └── definitions/
-│       ├── cairo.lua
-│       └── conky.lua
+│       ├── cairo.d.lua
+│       └── conky.d.lua
 └── Anxiety/
     ├── .luarc.json
     └── lua/
@@ -153,9 +152,7 @@ Erstelle oder bearbeite die `.luarc.json` im Hauptverzeichnis deines Lua-Projekt
 
 ```json
 {
-    "workspace.library": [
-        "../Conky-LuaLS-Definitions/definitions"
-    ]
+    "workspace.library": ["../Conky-LuaLS-Definitions/definitions"]
 }
 ```
 
@@ -190,16 +187,16 @@ Alternativ eine neue Upstream-Revision wie oben beschrieben wählen. Vergleiche 
 
 ## 7. Fehlerbehebung
 
-| Problem | Lösung bzw. Prüfung |
-| --- | --- |
-| `Missing lua/cairo.pkg` | Richtiges Conky-Quellverzeichnis wählen. Prüfen, ob die gewählte Version die erwarteten Binding-Dateien enthält. |
-| Git-Fetch schlägt fehl | Internetverbindung und Existenz der gewünschten Upstream-Revision prüfen. |
-| `No global functions recognized` | Paketformat wird möglicherweise nicht unterstützt. Eingabedateien prüfen; bestehende Ausgaben werden nicht ersetzt. |
-| Strict-Modus schlägt fehl | `skipped` im Bericht prüfen. Deklarationen korrigieren oder bewusst eine unvollständige Ausgabe ohne Strict-Modus erzeugen. |
-| `Undefined type cairo_t` | Definitionen erzeugen, Bibliothekspfad prüfen und LuaLS neu laden. |
-| Cairo-Funktion unbekannt | Prüfen, ob sie generiert oder übersprungen wurde und im eigenen Conky-Build verfügbar ist. |
-| `conky_window` unbekannt | `conky.lua` generieren und Bibliothekspfad prüfen. |
-| Doppelte Definitionen | Überlappende Editor-Stubs und doppelte Bibliothekspfade entfernen. |
+| Problem                          | Lösung bzw. Prüfung                                                                                                         |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `Missing lua/cairo.pkg`          | Richtiges Conky-Quellverzeichnis wählen. Prüfen, ob die gewählte Version die erwarteten Binding-Dateien enthält.            |
+| Git-Fetch schlägt fehl           | Internetverbindung und Existenz der gewünschten Upstream-Revision prüfen.                                                   |
+| `No global functions recognized` | Paketformat wird möglicherweise nicht unterstützt. Eingabedateien prüfen; bestehende Ausgaben werden nicht ersetzt.         |
+| Strict-Modus schlägt fehl        | `skipped` im Bericht prüfen. Deklarationen korrigieren oder bewusst eine unvollständige Ausgabe ohne Strict-Modus erzeugen. |
+| `Undefined type cairo_t`         | Definitionen erzeugen, Bibliothekspfad prüfen und LuaLS neu laden.                                                          |
+| Cairo-Funktion unbekannt         | Prüfen, ob sie generiert oder übersprungen wurde und im eigenen Conky-Build verfügbar ist.                                  |
+| `conky_window` unbekannt         | `conky.lua` generieren und Bibliothekspfad prüfen.                                                                          |
+| Doppelte Definitionen            | Überlappende Editor-Stubs und doppelte Bibliothekspfade entfernen.                                                          |
 
 ## 8. Einschränkungen des Parsers
 
@@ -210,8 +207,8 @@ Der Generator verarbeitet `lua/cairo*.pkg` und benötigt `lua/cairo.pkg`. Unters
 ```text
 Conky-LuaLS-Definitions/
 ├── definitions/             # Generierte Dateien
-│   ├── cairo.lua
-│   ├── conky.lua
+│   ├── cairo.d.lua
+│   ├── conky.d.lua
 │   └── generation-report.json
 ├── scripts/
 │   ├── generate.py
