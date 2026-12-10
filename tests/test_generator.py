@@ -75,14 +75,14 @@ class GeneratorTests(unittest.TestCase):
             output = root / 'out'
             args = [sys.executable, str(ROOT / 'scripts/generate.py'), '--source', str(root), '--output', str(output), '--strict']
             subprocess.run(args, check=True, capture_output=True)
-            before = (output / 'conky.lua').read_bytes()
+            before = (output / 'conky.d.lua').read_bytes()
             self.assertIn(b'function conky_surface() end', before)
             report = json.loads((output / 'generation-report.json').read_text())
             self.assertEqual(report['core']['mode'], 'documentation-filtered')
             self.assertIn('documentation_sha256', report['core'])
             (root / 'doc/lua.yaml').write_text(DOC + '  - name: conky_unknown()\n    desc: Unknown\n')
             self.assertNotEqual(subprocess.run(args, capture_output=True).returncode, 0)
-            self.assertEqual(before, (output / 'conky.lua').read_bytes())
+            self.assertEqual(before, (output / 'conky.d.lua').read_bytes())
 
 
 if __name__ == '__main__':
