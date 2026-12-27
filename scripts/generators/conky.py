@@ -56,7 +56,54 @@ def documented_fields(entry):
     return set(re.findall(r'^\s*\|\s*`?([\w.]+)`?\s*\|', entry, re.M)) - {'Key', 'Value', 'key', 'value'}
 
 
-def generate(source=None):
+MOUSE_FIELDS = {
+    'type': ('ConkyMouseEventType', 'Kind of event.'),
+    'time': ('integer', 'Milliseconds since the Unix epoch.'),
+    'x': ('number', 'Window-relative X coordinate.'),
+    'y': ('number', 'Window-relative Y coordinate.'),
+    'x_abs': ('number', 'Display-relative X coordinate.'),
+    'y_abs': ('number', 'Display-relative Y coordinate.'),
+    'button?': ('ConkyMouseButton', 'Recognized button name.'),
+    'button_code?': ('integer', 'Numeric button code.'),
+    'direction?': ('ConkyMouseScrollDirection', 'Scroll direction.'),
+    'mods?': ('ConkyMouseModifiers', 'Keyboard modifier state, when provided.'),
+}
+MOUSE_ENUMS = {
+    'mouse_event_t': ('ConkyMouseEventType', ('button_down', 'button_up', 'mouse_scroll', 'mouse_move', 'mouse_enter', 'mouse_leave')),
+    'mouse_button_t': ('ConkyMouseButton', ('left', 'right', 'middle', 'back', 'forward')),
+    'scroll_direction_t': ('ConkyMouseScrollDirection', ('up', 'down', 'left', 'right')),
+}
+MOUSE_MODIFIERS = ('shift', 'control', 'alt', 'super', 'caps_lock', 'num_lock')
+
+
+def generate_mouse(source):
+    """Recognize the upstream Lua event serializer, not the mouse hook name."""
+    if source is None or 'BUILD_MOUSE_EVENTS' not in source:
+        return None, 'unavailable'
+    fields = set(re.findall(r'push_table_value\s*\(\s*L\s*,\s*"(\w+)"', source))
+    if re.search(r'lua_pushstring\s*\(\s*L\s*,\s*"mods"', source):
+        fields.add('mods')
+    if fields != {field.rstrip('?') for field in MOUSE_FIELDS}:
+        return None, 'unsupported-serializer'
+    lines = ['---Mouse API requires a Conky build with BUILD_MOUSE_EVENTS.',
+             '---See [Conky mouse events](https://github.com/brndnmtthws/conky/wiki/Lua:-Mouse-Events).']
+    for native, (alias, expected) in MOUSE_ENUMS.items():
+        match = re.search(r'void\s+push_table_value\s*\([^)]*\b' + native + r'\s+\w+\s*\)\s*\{(.*?)\n\}', source, re.S)
+        if not match or set(re.findall(r'lua_pushstring\s*\(\s*L\s*,\s*"(\w+)"', match[1])) != set(expected):
+            return None, 'unsupported-serializer'
+        lines.append('---@alias ' + alias + ' ' + '|'.join('"' + value + '"' for value in expected))
+    modifiers = re.search(r'\bmod_names\s*=\s*\{(.*?)\};', source, re.S)
+    if not modifiers or set(re.findall(r'"(\w+)"', modifiers[1])) != set(MOUSE_MODIFIERS):
+        return None, 'unsupported-serializer'
+    lines.extend(['', '---@class ConkyMouseModifiers'])
+    lines.extend(f'---@field {name}? boolean' for name in MOUSE_MODIFIERS)
+    lines.extend(['', '---@class ConkyMouseEvent'])
+    lines.extend(f'---@field {name} {kind} # {description}' for name, (kind, description) in MOUSE_FIELDS.items())
+    lines.extend(['', '---Return true to consume a supported event.', '---@alias ConkyMouseHook fun(event: ConkyMouseEvent): boolean'])
+    return '\n'.join(lines), 'source-verified'
+
+
+def generate(source=None, mouse_source=None):
     """Return metadata and a report. Types are maintained explicitly, never guessed."""
     if source is None:
         names = BASELINE_NAMES
@@ -99,7 +146,11 @@ def generate(source=None):
     for name, definition in FUNCTIONS.items():
         if name in names:
             sections.append(definition)
+    mouse_code, mouse_status = generate_mouse(mouse_source)
+    if mouse_code:
+        sections.append(mouse_code)
     report = {
+        'mouse_events': mouse_status,
         'mode': mode,
         'symbols': sorted(names & KNOWN_NAMES),
         'unsupported_symbols': sorted(names - KNOWN_NAMES),

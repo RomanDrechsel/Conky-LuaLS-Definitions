@@ -84,6 +84,30 @@ class GeneratorTests(unittest.TestCase):
             self.assertNotEqual(subprocess.run(args, capture_output=True).returncode, 0)
             self.assertEqual(before, (output / 'conky.d.lua').read_bytes())
 
+    def test_cli_mouse_serializer(self):
+        from test_core import DOC, MOUSE
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            for name in ('lua', 'doc', 'src'):
+                (root / name).mkdir()
+            (root / 'lua/cairo.pkg').write_text(FIXTURE.replace('void cairo_example_output(cairo_t *cr, double *value);', ''))
+            (root / 'doc/lua.yaml').write_text(DOC)
+            source = root / 'src/mouse-events.cc'
+            source.write_text(MOUSE)
+            output = root / 'out'
+            args = [sys.executable, str(ROOT / 'scripts/generate.py'), '--source', str(root), '--output', str(output), '--strict']
+            subprocess.run(args, check=True, capture_output=True)
+            before = (output / 'conky.d.lua').read_bytes()
+            cairo_before = (output / 'cairo.d.lua').read_bytes()
+            self.assertIn(b'ConkyMouseEvent', before)
+            report = json.loads((output / 'generation-report.json').read_text())
+            self.assertEqual(report['core']['mouse_events'], 'source-verified')
+            self.assertIn('mouse_source_sha256', report['core'])
+            source.write_text(MOUSE.replace('mouse_scroll', 'button_scroll'))
+            self.assertNotEqual(subprocess.run(args, capture_output=True).returncode, 0)
+            self.assertEqual(before, (output / 'conky.d.lua').read_bytes())
+            self.assertEqual(cairo_before, (output / 'cairo.d.lua').read_bytes())
+
 
 if __name__ == '__main__':
     unittest.main()

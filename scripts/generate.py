@@ -23,15 +23,21 @@ def run(source, output, strict):
         raise SystemExit('No global functions recognized; refusing to replace definitions')
     documentation = source / 'doc/lua.yaml'
     doc_text = documentation.read_text(encoding='utf-8') if documentation.is_file() else None
+    mouse_path = source / 'src/mouse-events.cc'
+    mouse_text = mouse_path.read_text(encoding='utf-8') if mouse_path.is_file() else None
     try:
-        core_code, core_report = generate_conky(doc_text)
+        core_code, core_report = generate_conky(doc_text, mouse_text)
     except ValueError as exc:
         raise SystemExit(f'Core API generation failed: {exc}') from exc
     if doc_text is not None:
         core_report['documentation_sha256'] = hashlib.sha256(doc_text.encode()).hexdigest()
     else:
         print('Warning: doc/lua.yaml missing; using unverified legacy core API baseline.')
+    if mouse_text is not None:
+        core_report['mouse_source_sha256'] = hashlib.sha256(mouse_text.encode()).hexdigest()
     core_warnings = sum(len(core_report[key]) for key in ('unsupported_symbols', 'unsupported_window_fields', 'unsupported_info_fields'))
+    if core_report['mouse_events'] == 'unsupported-serializer':
+        core_warnings += 1
     revision = subprocess.run(['git', '-C', str(source), 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip() or None
     report = {'revision': revision, 'inputs': {name: hashlib.sha256(text.encode()).hexdigest() for name, text in inputs}, 'functions': count, 'skipped': [{'file': f, 'declaration': d, 'reason': r} for f, d, r in warnings]}
     report['core'] = core_report
